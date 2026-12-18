@@ -52,7 +52,7 @@ const LEVEL_INSTRUCTIONS = {
 
 const DEFAULT_SETTINGS = {
   apiKey: '',
-  model: 'gemini-2.5-flash-native-audio-preview-12-2025',
+  model: 'gemini-3.1-flash-live-preview',
   voice: 'Aoede',
   level: 'natural',
   autoGreet: true,
@@ -113,7 +113,13 @@ let currentAiBubble = null;
 function loadSettings() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? { ...DEFAULT_SETTINGS, ...JSON.parse(raw) } : { ...DEFAULT_SETTINGS };
+    const parsed = raw ? { ...DEFAULT_SETTINGS, ...JSON.parse(raw) } : { ...DEFAULT_SETTINGS };
+    if (!parsed.upgradedTo31 && parsed.model === 'gemini-2.5-flash-native-audio-preview-12-2025') {
+      parsed.model = DEFAULT_SETTINGS.model;
+      parsed.upgradedTo31 = true;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+    }
+    return parsed;
   } catch {
     return { ...DEFAULT_SETTINGS };
   }
@@ -401,14 +407,15 @@ function sendClientText(text) {
   if (!ws || ws.readyState !== WebSocket.OPEN) return;
   currentUserBubble = null;
   currentAiBubble = null;
-  ws.send(
-    JSON.stringify({
-      clientContent: {
-        turns: [{ role: 'user', parts: [{ text }] }],
-        turnComplete: true
-      }
-    })
-  );
+  const payload = settings.model.includes('gemini-3')
+    ? { realtimeInput: { text } }
+    : {
+        clientContent: {
+          turns: [{ role: 'user', parts: [{ text }] }],
+          turnComplete: true
+        }
+      };
+  ws.send(JSON.stringify(payload));
 }
 
 // Gemini Live WebSocket lifecycle
