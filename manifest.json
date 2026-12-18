@@ -1,0 +1,10 @@
+{
+  "name": "Taiwan Voice Pal",
+  "short_name": "TW Voice",
+  "description": "Luyện giao tiếp tiếng Trung Đài Loan thời gian thực với AI qua giọng nói tự nhiên.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
+  "orientation": "portrait"
+}

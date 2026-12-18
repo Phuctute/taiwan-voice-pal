@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Taiwan Voice Pal — Luyện nói tiếng Trung Đài Loan</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand">
+        <h1>Taiwan Voice Pal</h1>
+        <span id="statusBadge" class="status-badge">Chưa gọi</span>
+      </div>
+      <div class="top-actions">
+        <button id="toggleTranscriptBtn" class="icon-btn active" type="button" title="Bật/tắt phụ đề">
+          Phụ đề
+        </button>
+        <button id="openSettingsBtn" class="icon-btn" type="button" title="Cài đặt">
+          Cài đặt
+        </button>
+      </div>
+    </header>
+
+    <nav id="scenarioStrip" class="scenario-strip" aria-label="Tình huống luyện nói"></nav>
+
+    <main class="stage">
+      <div class="orb-wrap">
+        <div id="voiceOrb" class="voice-orb" data-state="idle"></div>
+      </div>
+
+      <div class="call-status">
+        <div id="callStatusMain" class="call-status-main">Nhấn Gọi để bắt đầu trò chuyện</div>
+        <div id="callStatusSub" class="call-status-sub">Giọng Đài Loan tự nhiên · Có thể hỏi tiếng Việt khi bí</div>
+      </div>
+
+      <div id="errorBanner" class="error-banner hidden" role="alert"></div>
+
+      <section id="transcriptPanel" class="transcript-panel">
+        <div id="transcriptList" class="transcript-list">
+          <div class="msg ai">
+            <span class="msg-role">Gợi ý</span>
+            Chọn tình huống ở trên rồi bấm nút <strong>Gọi</strong>. Anh có thể ngắt lời bất cứ lúc nào như nói chuyện điện thoại thật.
+          </div>
+        </div>
+        <div class="quick-chips">
+          <button class="quick-chip" type="button" data-prompt="剛才那句請用越南語簡單翻譯並解釋一下。">Dịch câu vừa rồi</button>
+          <button class="quick-chip" type="button" data-prompt="請說慢一點，用簡單一點的台灣國語。">Nói chậm lại</button>
+          <button class="quick-chip" type="button" data-prompt="請給我兩句現在可以接話的簡短台灣口語範例，用越南語說明意思。">Gợi ý câu trả lời</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="call-bar">
+      <button id="muteBtn" class="ctrl-btn" type="button" disabled>
+        <span>🎙️</span>
+        <span id="muteLabel">Tắt mic</span>
+      </button>
+
+      <button id="callBtn" class="call-btn" type="button">
+        <span id="callIcon">📞</span>
+        <span id="callLabel">Gọi</span>
+      </button>
+
+      <button id="rescueBtn" class="ctrl-btn" type="button" disabled>
+        <span>🇻🇳</span>
+        <span>Bí từ?</span>
+      </button>
+    </footer>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="settingsTitle">Cài đặt cuộc gọi</h2>
+        <button id="closeSettingsBtn" class="icon-btn" type="button">Đóng</button>
+      </div>
+
+      <div class="field">
+        <label for="apiKeyInput">Gemini API Key</label>
+        <div class="key-row">
+          <input id="apiKeyInput" type="password" placeholder="AIza..." autocomplete="off" />
+          <button id="toggleKeyBtn" class="icon-btn" type="button">Hiện</button>
+        </div>
+        <div class="field-hint">
+          Key lưu ngay trên trình duyệt của anh. Lấy miễn phí tại
+          <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a>.
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="modelSelect">Model Gemini Live</label>
+        <select id="modelSelect">
+          <option value="gemini-2.5-flash-native-audio-preview-12-2025">gemini-2.5-flash-native-audio-preview-12-2025 (Khuyên dùng)</option>
+          <option value="gemini-live-2.5-flash-native-audio">gemini-live-2.5-flash-native-audio</option>
+          <option value="gemini-2.5-flash-native-audio-preview-09-2025">gemini-2.5-flash-native-audio-preview-09-2025</option>
+          <option value="custom">Tự nhập tên model...</option>
+        </select>
+        <input id="customModelInput" class="hidden" type="text" placeholder="vd: gemini-2.5-flash-native-audio-preview-12-2025" />
+      </div>
+
+      <div class="field">
+        <label for="voiceSelect">Giọng nói AI</label>
+        <select id="voiceSelect">
+          <option value="Aoede">Aoede — Nữ, nhẹ nhàng tự nhiên</option>
+          <option value="Kore">Kore — Nữ, rõ ràng ấm áp</option>
+          <option value="Puck">Puck — Nam, trẻ trung thân thiện</option>
+          <option value="Charon">Charon — Nam, trầm ổn</option>
+          <option value="Fenrir">Fenrir — Nam, năng lượng</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="levelSelect">Tốc độ &amp; độ khó</label>
+        <select id="levelSelect">
+          <option value="beginner">Mới học — Nói chậm, từ đơn giản</option>
+          <option value="natural">Tự nhiên — Nhịp nói chuyện đời thường</option>
+          <option value="native">Bản xứ — Nhanh, nhiều khẩu ngữ Đài Loan</option>
+        </select>
+      </div>
+
+      <label class="toggle-row">
+        <span>AI tự chào ngay khi bắt máy</span>
+        <input id="autoGreetInput" type="checkbox" checked />
+      </label>
+
+      <button id="saveSettingsBtn" class="primary-btn" type="button">Lưu cài đặt</button>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
