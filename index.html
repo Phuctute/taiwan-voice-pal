@@ -94,13 +94,22 @@
       <div class="field">
         <label for="modelSelect">Model Gemini Live</label>
         <select id="modelSelect">
-          <option value="gemini-3.1-flash-live-preview">gemini-3.1-flash-live-preview (Mới nhất · Thông minh nhất)</option>
-          <option value="gemini-2.5-flash-native-audio-preview-12-2025">gemini-2.5-flash-native-audio-preview-12-2025 (Dự phòng ổn định)</option>
-          <option value="gemini-live-2.5-flash-native-audio">gemini-live-2.5-flash-native-audio</option>
-          <option value="gemini-2.5-flash-native-audio-preview-09-2025">gemini-2.5-flash-native-audio-preview-09-2025</option>
+          <option value="gemini-4-live">gemini-4-live (Cao cấp nhất · Nhanh &amp; Thông minh nhất)</option>
+          <option value="gemini-3.1-flash-live-preview">gemini-3.1-flash-live-preview (Dự phòng thế hệ 3.1)</option>
+          <option value="gemini-2.5-flash-native-audio-preview-12-2025">gemini-2.5-flash-native-audio-preview-12-2025 (Dự phòng ổn định 2.5)</option>
           <option value="custom">Tự nhập tên model...</option>
         </select>
-        <input id="customModelInput" class="hidden" type="text" placeholder="vd: gemini-3.1-flash-live-preview" />
+        <input id="customModelInput" class="hidden" type="text" placeholder="vd: gemini-4-live" />
+      </div>
+
+      <div class="field">
+        <label for="thinkingSelect">Chế độ suy nghĩ (Gemini 4 Live)</label>
+        <select id="thinkingSelect">
+          <option value="minimal">Phản xạ tức thì (Mặc định · Tự nhiên như người thật)</option>
+          <option value="low">Suy luận sâu — Nhẹ (Giải thích &amp; sửa lỗi tốt hơn)</option>
+          <option value="medium">Suy luận sâu — Trung bình</option>
+          <option value="high">Suy luận sâu — Tối đa</option>
+        </select>
       </div>
 
       <div class="field">

@@ -52,7 +52,8 @@ const LEVEL_INSTRUCTIONS = {
 
 const DEFAULT_SETTINGS = {
   apiKey: '',
-  model: 'gemini-3.1-flash-live-preview',
+  model: 'gemini-4-live',
+  thinkingLevel: 'minimal',
   voice: 'Aoede',
   level: 'natural',
   autoGreet: true,
@@ -78,6 +79,7 @@ const apiKeyInput = $('apiKeyInput');
 const toggleKeyBtn = $('toggleKeyBtn');
 const modelSelect = $('modelSelect');
 const customModelInput = $('customModelInput');
+const thinkingSelect = $('thinkingSelect');
 const voiceSelect = $('voiceSelect');
 const levelSelect = $('levelSelect');
 const autoGreetInput = $('autoGreetInput');
@@ -114,9 +116,13 @@ function loadSettings() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     const parsed = raw ? { ...DEFAULT_SETTINGS, ...JSON.parse(raw) } : { ...DEFAULT_SETTINGS };
-    if (!parsed.upgradedTo31 && parsed.model === 'gemini-2.5-flash-native-audio-preview-12-2025') {
+    const oldDefaults = [
+      'gemini-2.5-flash-native-audio-preview-12-2025',
+      'gemini-3.1-flash-live-preview'
+    ];
+    if (!parsed.upgradedTo4 && oldDefaults.includes(parsed.model)) {
       parsed.model = DEFAULT_SETTINGS.model;
-      parsed.upgradedTo31 = true;
+      parsed.upgradedTo4 = true;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
     }
     return parsed;
@@ -407,7 +413,9 @@ function sendClientText(text) {
   if (!ws || ws.readyState !== WebSocket.OPEN) return;
   currentUserBubble = null;
   currentAiBubble = null;
-  const payload = settings.model.includes('gemini-3')
+  const useRealtimeText =
+    settings.model.includes('gemini-4') || settings.model.includes('gemini-3');
+  const payload = useRealtimeText
     ? { realtimeInput: { text } }
     : {
         clientContent: {
@@ -449,20 +457,32 @@ async function startCall() {
       ? settings.model
       : `models/${settings.model}`;
 
+    const generationConfig = {
+      responseModalities: ['AUDIO'],
+      speechConfig: {
+        voiceConfig: {
+          prebuiltVoiceConfig: {
+            voiceName: settings.voice
+          }
+        }
+      }
+    };
+
+    if (
+      settings.model.includes('gemini-4-live') &&
+      settings.thinkingLevel &&
+      settings.thinkingLevel !== 'minimal'
+    ) {
+      generationConfig.thinkingConfig = {
+        thinkingLevel: settings.thinkingLevel.toUpperCase()
+      };
+    }
+
     ws.send(
       JSON.stringify({
         setup: {
           model: modelName,
-          generationConfig: {
-            responseModalities: ['AUDIO'],
-            speechConfig: {
-              voiceConfig: {
-                prebuiltVoiceConfig: {
-                  voiceName: settings.voice
-                }
-              }
-            }
-          },
+          generationConfig,
           systemInstruction: {
             parts: [{ text: buildSystemInstruction(settings.scenarioId, settings.level) }]
           },
@@ -489,6 +509,10 @@ async function startCall() {
         sendClientText('請用自然的台灣口語簡短跟我打個招呼，開始今天的對話。');
       }
       return;
+    }
+
+    if (msg.goAway) {
+      callStatusSub.textContent = 'Phiên sắp hết hạn kết nối, anh có thể gọi lại sau vài giây.';
     }
 
     const sc = msg.serverContent;
@@ -521,6 +545,17 @@ async function startCall() {
       }
     }
 
+    if (sc.interactionStatus === 'IN_PROGRESS' && activeSources.size === 0 && isConnected) {
+      callStatusMain.textContent = 'Đang suy nghĩ...';
+    } else if (sc.interactionStatus === 'IDLE') {
+      currentUserBubble = null;
+      currentAiBubble = null;
+      if (activeSources.size === 0 && isConnected) {
+        voiceOrb.dataset.state = isMuted ? 'muted' : 'listening';
+        callStatusMain.textContent = isMuted ? 'Mic đang tắt' : 'Đang nghe...';
+      }
+    }
+
     if (sc.turnComplete) {
       currentUserBubble = null;
       currentAiBubble = null;
@@ -535,8 +570,16 @@ async function startCall() {
     const wasActive = isCallActive;
     cleanupCall();
     if (wasActive && event.code !== 1000) {
-      const reason = event.reason ? ` (${event.reason})` : '';
-      showError(`Cuộc gọi đã ngắt [mã ${event.code}]${reason}. Kiểm tra API Key hoặc đổi Model trong Cài đặt.`);
+      if (event.code === 1008) {
+        showError(
+          'Phiên tự ngắt do im lặng 2 phút (hoặc token/model không hỗ trợ). Bấm Gọi lại để tiếp tục.'
+        );
+      } else {
+        const reason = event.reason ? ` (${event.reason})` : '';
+        showError(
+          `Cuộc gọi đã ngắt [mã ${event.code}]${reason}. Kiểm tra API Key hoặc đổi Model trong Cài đặt.`
+        );
+      }
     }
   };
 }
@@ -575,6 +618,7 @@ function updateMuteUI() {
 // Settings modal logic
 function syncSettingsForm() {
   apiKeyInput.value = settings.apiKey;
+  thinkingSelect.value = settings.thinkingLevel || 'minimal';
   voiceSelect.value = settings.voice;
   levelSelect.value = settings.level;
   autoGreetInput.checked = settings.autoGreet;
@@ -661,6 +705,7 @@ saveSettingsBtn.addEventListener('click', () => {
     ...settings,
     apiKey: apiKeyInput.value.trim(),
     model: chosenModel,
+    thinkingLevel: thinkingSelect.value,
     voice: voiceSelect.value,
     level: levelSelect.value,
     autoGreet: autoGreetInput.checked
