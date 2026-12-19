@@ -429,11 +429,20 @@ function sendClientText(text) {
 // Gemini Live WebSocket lifecycle
 async function startCall() {
   clearError();
-  if (!settings.apiKey.trim()) {
+  const cleanKey = (settings.apiKey || '').replace(/\s+/g, '');
+  if (!cleanKey) {
     openSettingsModal();
     showError('Vui lòng nhập Gemini API Key trước khi gọi.');
     return;
   }
+  if (!/^AIza[0-9A-Za-z_-]{30,}$/.test(cleanKey)) {
+    openSettingsModal();
+    showError(
+      'API Key chưa đúng định dạng (key Gemini hợp lệ bắt đầu bằng "AIza..." dài khoảng 39 ký tự). Anh bấm nút "Hiện" để kiểm tra lại nhé.'
+    );
+    return;
+  }
+  settings.apiKey = cleanKey;
 
   isCallActive = true;
   isMuted = false;
@@ -449,7 +458,7 @@ async function startCall() {
     return;
   }
 
-  const url = `${WS_ENDPOINT}?key=${encodeURIComponent(settings.apiKey.trim())}`;
+  const url = `${WS_ENDPOINT}?key=${encodeURIComponent(cleanKey)}`;
   ws = new WebSocket(url);
 
   ws.onopen = () => {
@@ -570,7 +579,11 @@ async function startCall() {
     const wasActive = isCallActive;
     cleanupCall();
     if (wasActive && event.code !== 1000) {
-      if (event.code === 1008) {
+      if (event.reason && /API key not valid/i.test(event.reason)) {
+        showError(
+          'API Key không hợp lệ. Anh vào Google AI Studio bấm Copy lại đúng đoạn mã đầy đủ bắt đầu bằng "AIza..." (không copy tên project hay ký tự bị ẩn dấu ...).'
+        );
+      } else if (event.code === 1008) {
         showError(
           'Phiên tự ngắt do im lặng 2 phút (hoặc token/model không hỗ trợ). Bấm Gọi lại để tiếp tục.'
         );
@@ -703,7 +716,7 @@ saveSettingsBtn.addEventListener('click', () => {
 
   settings = {
     ...settings,
-    apiKey: apiKeyInput.value.trim(),
+    apiKey: apiKeyInput.value.replace(/\s+/g, ''),
     model: chosenModel,
     thinkingLevel: thinkingSelect.value,
     voice: voiceSelect.value,
